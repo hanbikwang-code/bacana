@@ -11,6 +11,9 @@ services:
       NODE_ENV: production
       DATABASE_URL: file:/app/data/prod.db
       SESSION_SECRET: ${SESSION_SECRET}
+      # Set ke "false" selama akses via HTTP (tanpa domain+HTTPS)
+      # Hapus baris ini setelah pasang HTTPS
+      COOKIE_SECURE: "false"
     volumes:
       - bacana_data:/app/data
     healthcheck:
