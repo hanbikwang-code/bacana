@@ -7,9 +7,12 @@ RUN npm ci
 # ---- builder: generate Prisma + build Next.js ----
 FROM node:20-slim AS builder
 WORKDIR /app
+# Install openssl agar Prisma bisa detect versi yang benar
+RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV PRISMA_CLI_BINARY_TARGETS=debian-openssl-3.0.x
 RUN npx prisma generate
 RUN npm run build
 
@@ -18,6 +21,8 @@ FROM node:20-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+# Install openssl di runtime juga
+RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 
 # Salin hasil build
 COPY --from=builder /app/.next ./.next
