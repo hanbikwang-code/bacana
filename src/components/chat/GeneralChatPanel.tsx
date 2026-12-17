@@ -44,6 +44,7 @@ export function GeneralChatPanel({
 
   // SSE: append new messages pushed from server without full refetch
   useServerEvents({
+    enabled: !!activeGroupId,
     onChat: (groupId, newMessages) => {
       if (groupId !== activeGroupIdRef.current) return;
       setMessages((prev) => {

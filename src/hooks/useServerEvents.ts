@@ -4,17 +4,19 @@ import { useEffect, useRef } from "react";
 import { ChatMessageItem } from "@/types/calendar";
 
 interface ServerEventCallbacks {
+  enabled?: boolean;
   onChat?: (groupId: string, messages: ChatMessageItem[]) => void;
   onPoll?: (groupId: string) => void;
   onEvents?: (groupId: string) => void;
 }
 
-export function useServerEvents(callbacks: ServerEventCallbacks) {
-  // Keep callbacks in a ref so the effect doesn't re-run when they change
+export function useServerEvents({ enabled = true, ...callbacks }: ServerEventCallbacks) {
   const cbRef = useRef(callbacks);
   cbRef.current = callbacks;
 
   useEffect(() => {
+    if (!enabled) return;
+
     let es: EventSource | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
@@ -48,7 +50,8 @@ export function useServerEvents(callbacks: ServerEventCallbacks) {
         es?.close();
         es = null;
         if (!stopped) {
-          reconnectTimer = setTimeout(connect, 3000);
+          // Reconnect setelah 5s — lebih lambat agar tidak flood server
+          reconnectTimer = setTimeout(connect, 5000);
         }
       };
     }
@@ -60,5 +63,5 @@ export function useServerEvents(callbacks: ServerEventCallbacks) {
       if (reconnectTimer) clearTimeout(reconnectTimer);
       es?.close();
     };
-  }, []); // only mount/unmount — callbacks stay stable via ref
+  }, [enabled]);
 }

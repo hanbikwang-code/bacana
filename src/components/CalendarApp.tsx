@@ -126,6 +126,7 @@ export function CalendarApp({
   }, [monthKey]);
 
   useServerEvents({
+    enabled: !!user,
     onPoll: () => fetchPolls(),
     onEvents: () => fetchEvents(),
   });
