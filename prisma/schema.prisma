@@ -1,0 +1,141 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  // Local dev: SQLite (file:./dev.db)
+  // Production (VPS): ganti ke "postgresql" dan update DATABASE_URL
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  avatarColor  String        @default("#6366f1")
+  createdAt    DateTime      @default(now())
+
+  memberships  GroupMember[]
+  events       Event[]
+  rsvps        EventRSVP[]
+  polls        SchedulePoll[]
+  pollVotes    PollVote[]
+  messages     ChatMessage[]
+}
+
+model Group {
+  id          String         @id @default(cuid())
+  name        String
+  description String         @default("")
+  color       String         @default("#10b981")
+  inviteCode  String         @unique
+  createdAt   DateTime       @default(now())
+
+  members     GroupMember[]
+  events      Event[]
+  polls       SchedulePoll[]
+  messages    ChatMessage[]
+}
+
+model GroupMember {
+  id       String   @id @default(cuid())
+  groupId  String
+  userId   String
+  role     String   @default("MEMBER") // ADMIN | MEMBER | VIEWER
+  joinedAt DateTime @default(now())
+
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+}
+
+model Event {
+  id          String        @id @default(cuid())
+  title       String
+  description String        @default("")
+  date        String        // YYYY-MM-DD
+  startTime   String?       // HH:mm
+  endTime     String?       // HH:mm
+  location    String        @default("")
+  visibility  String        @default("PRIVATE") // PRIVATE | BUSY_ONLY | GROUP_SHARED
+  category    String        @default("GENERAL") // GENERAL | FORMAL | TRAVEL | SPORTS
+  creatorId   String
+  groupId     String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  creator     User          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  group       Group?        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  rsvps       EventRSVP[]
+  messages    ChatMessage[]
+}
+
+model EventRSVP {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  status    String   // GOING | MAYBE | NOT_GOING
+  updatedAt DateTime @updatedAt
+
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+model SchedulePoll {
+  id               String       @id @default(cuid())
+  groupId          String
+  creatorId        String
+  title            String
+  description      String       @default("")
+  category         String       @default("GENERAL")
+  status           String       @default("OPEN") // OPEN | CLOSED | CONVERTED
+  convertedEventId String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  group            Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator          User         @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  options          PollOption[]
+}
+
+model PollOption {
+  id        String     @id @default(cuid())
+  pollId    String
+  date      String     // YYYY-MM-DD
+  startTime String?
+  endTime   String?
+
+  poll      SchedulePoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes     PollVote[]
+}
+
+model PollVote {
+  id        String     @id @default(cuid())
+  optionId  String
+  userId    String
+  createdAt DateTime   @default(now())
+
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, userId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  groupId   String
+  eventId   String?  // null = General Group Chat, non-null = Per-Event Chat
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  event     Event?   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
